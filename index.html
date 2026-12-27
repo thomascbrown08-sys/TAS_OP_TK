@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator Toolkit</title>
+<!--
+  =====================================================================
+  OPERATOR TOOLKIT  -  one file, works offline in Firefox and Edge
+  INTERNAL USE ONLY: contains account numbers and procedures.
+  Never type passwords or patient information into this file.
+  =====================================================================
+
+  HOW TO EDIT
+    1. Make a backup copy of this file first.
+    2. Right-click the file > Open with > Notepad.
+    3. Search (Ctrl+F) for  EDIT:  to jump to each editable section.
+    4. Change only the words between tags, e.g.  <li>words here</li>
+    5. Save, then press F5 in the browser to reload.
+
+  THE THREE PARTS OF THIS FILE
+    <style>   colors and layout
+    <body>    all the text operators read   (safe to edit)
+    <script>  tabs, search, calculator      (leave alone unless coding)
+
+  Items marked  <span class="confirm">CONFIRM</span>  are unverified.
+  Delete that whole span once the item has been checked.
+-->
+<style>
+/* ---------- EDIT: COLORS (light theme) ---------- */
+:root{
+  --bg:#eef9f7;        /* page background: pale mint      */
+  --card:#ffffff;      /* content boxes                   */
+  --text:#17233f;      /* main text: deep blue            */
+  --muted:#4d5b7c;
+  --line:#bfe3dc;      /* borders: sea-foam               */
+  --side1:#0d5c66;     /* sidebar top: deep teal          */
+  --side2:#3d2a78;     /* sidebar bottom: purple          */
+  --accent:#0f766e;    /* headings: teal                  */
+  --accent2:#5b3fb5;   /* numbers: violet                 */
+  --soft:#d8f5ec;      /* table headers: mint             */
+  --soft2:#ece8fb;     /* notes: lavender                 */
+  --hi:#40e0d0;        /* active tab marker: turquoise    */
+}
+/* ---------- EDIT: COLORS (dark theme) ---------- */
+:root[data-theme="dark"]{
+  --bg:#0f1a2b; --card:#17253b; --text:#e6f4f3; --muted:#a9bdd0;
+  --line:#2c4a5e; --side1:#0a3f47; --side2:#2a1d55; --accent:#5eead4;
+  --accent2:#c4b5fd; --soft:#153f44; --soft2:#2a2550; --hi:#40e0d0;
+}
+*{box-sizing:border-box}
+body{margin:0;display:flex;height:100vh;font:17px/1.5 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+
+/* Left-hand tab bar */
+nav{width:220px;flex:none;display:flex;flex-direction:column;gap:4px;padding:14px 10px;background:linear-gradient(var(--side1),var(--side2));overflow-y:auto}
+nav h1{margin:0 6px 12px;font-size:20px;color:#fff}
+nav button{font:inherit;text-align:left;color:#fff;background:transparent;border:0;border-left:5px solid transparent;border-radius:6px;padding:9px 12px;cursor:pointer}
+nav button:hover{background:rgba(255,255,255,.12)}
+nav button[aria-selected="true"]{background:rgba(255,255,255,.2);border-left-color:var(--hi);font-weight:600}
+nav #theme{margin-top:auto;border:1px solid rgba(255,255,255,.4);text-align:center}
+
+main{flex:1;overflow-y:auto;padding:22px 30px}
+section{max-width:1150px}
+section[hidden]{display:none}
+h2{margin:0 0 14px;color:var(--accent);font-size:26px}
+h3{margin:0 0 8px;color:var(--accent2);font-size:19px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;align-items:start}
+li{margin-bottom:6px}
+.script{font-size:21px;line-height:1.6;background:var(--soft2);border-radius:8px;padding:12px 16px;margin:8px 0}
+.pause{color:var(--muted);font-style:italic;text-align:center}
+.placeholder{color:var(--muted);font-style:italic}
+.warn{margin-top:6px;border-left:5px solid var(--accent2);background:var(--soft2);padding:6px 10px;font-weight:600}
+.confirm{display:inline-block;font-size:12px;font-weight:700;background:var(--accent2);color:var(--card);border-radius:4px;padding:1px 6px}
+kbd{font:600 14px Consolas,monospace;border:1px solid var(--muted);border-bottom-width:3px;border-radius:5px;padding:1px 7px;background:var(--card);white-space:nowrap}
+
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+#accountTable th{position:sticky;top:-22px}
+td.name{font-weight:600;width:28%}
+td.num{width:110px;font:700 20px Consolas,monospace;color:var(--accent2)}
+#keys td:first-child{white-space:nowrap}
+.none{font:400 13px "Segoe UI",sans-serif;color:var(--muted)}
+
+input,select,.btn{font:inherit;color:var(--text);background:var(--card);border:2px solid var(--line);border-radius:6px;padding:6px 9px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+#search{width:100%;max-width:520px;margin-bottom:12px;font-size:19px}
+.btn{cursor:pointer}
+.timerow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+.timerow label{width:50px;font-weight:600}
+.timerow input{width:64px;text-align:center}
+.result{background:var(--soft);border-radius:8px;padding:12px 16px;margin:10px 0;min-height:80px}
+.result strong{font-size:24px}
+</style>
+</head>
+<body>
+
+<!-- ================= TAB BUTTONS =================
+     data-tab must match the id of a <section> below. -->
+<nav role="tablist" aria-label="Toolkit sections">
+  <h1>Operator Toolkit</h1>
+  <button role="tab" data-tab="accounts">Accounts</button>
+  <button role="tab" data-tab="calc">Time Calculator</button>
+  <button role="tab" data-tab="scripts">Scripts</button>
+  <button role="tab" data-tab="flows">Call Flows</button>
+  <button role="tab" data-tab="keys">Keyboard Keys</button>
+  <button role="tab" data-tab="mc">Master Card Tips</button>
+  <button role="tab" data-tab="policy">Policies</button>
+  <button role="tab" data-tab="trouble">Troubleshooting</button>
+  <button role="tab" data-tab="remote">For Remotes</button>
+  <button type="button" id="theme">Light / Dark</button>
+</nav>
+
+<main>
+
+<!-- ================= EDIT: ACCOUNTS =================
+     One <tr> ... </tr> block per account, with three cells:
+     name, number, instructions. To add an account, copy a whole
+     block and change it. Order does not matter (sorted by name
+     automatically). Write & as &amp; -->
+<section id="accounts">
+  <h2>Accounts</h2>
+  <input id="search" type="search" placeholder="Type an account name, number, or keyword" aria-label="Search accounts" autocomplete="off">
+  <p id="noMatch" class="warn" hidden>No matching account. Check the spelling or search the system.</p>
+  <table id="accountTable">
+    <thead><tr><th>Account</th><th>Number</th><th>Special instructions</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="name">American Red Cross</td>
+        <td class="num"><span class="none">not listed</span></td>
+        <td>Ask caller to hold and notify T/L.</td>
+      </tr>
+      <tr>
+        <td class="name">Dr Chockalingam (Brady Events)</td>
+        <td class="num">4864</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Dr Petraglia’s Check In line</td>
+        <td class="num">6675</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">General Neurology</td>
+        <td class="num">2905</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Girl Scouts of America</td>
+        <td class="num"><span class="none">not listed</span></td>
+        <td>Ask caller to hold and notify T/L.</td>
+      </tr>
+      <tr>
+        <td class="name">HCR Home Care of Rochester</td>
+        <td class="num">1920</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Home Leasing</td>
+        <td class="num">3402</td>
+        <td>Ask which property they are calling from.</td>
+      </tr>
+      <tr>
+        <td class="name">HVAC Commercial (P&amp;J)</td>
+        <td class="num">4534</td>
+        <td>Same account as Postler &amp; Jaeckle.<br>Ask which company the client is calling from.</td>
+      </tr>
+      <tr>
+        <td class="name">Lux Infusion</td>
+        <td class="num"><span class="none">not listed</span></td>
+        <td>Ask if the call is related to respiratory. If so, refer to the phone number on the Master Card.</td>
+      </tr>
+      <tr>
+        <td class="name">Northern Air</td>
+        <td class="num"><span class="none">not listed</span></td>
+        <td>Ask for Model # and Serial # <b>first</b>.<div class="warn">Be careful not to put the caller on hold by hitting <kbd>. Del</kbd> on the number pad.</div></td>
+      </tr>
+      <tr>
+        <td class="name">Nurse Triage</td>
+        <td class="num">4700</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">O’Connell Electric</td>
+        <td class="num">1371</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Planned Parenthood</td>
+        <td class="num">2904</td>
+        <td>Select the office location.<br><b>Non-urgent:</b> call back during office hours.<br><b>Urgent:</b> go to MC #8 for the list.</td>
+      </tr>
+      <tr>
+        <td class="name">Postler &amp; Jaeckle</td>
+        <td class="num">4534</td>
+        <td>Same account as HVAC Commercial (P&amp;J).<br>Ask which company the client is calling from.</td>
+      </tr>
+      <tr>
+        <td class="name">Prestige Carpet</td>
+        <td class="num"><span class="none">not listed</span></td>
+        <td>Ask caller to hold and notify the in-house dispatcher or T/L.</td>
+      </tr>
+      <tr>
+        <td class="name">Restore</td>
+        <td class="num">2984</td>
+        <td>Ask caller to hold, say that someone will be right with them, and notify T/L.<br><span class="confirm">CONFIRM</span> The source list showed ** after this name. What does it mean?</td>
+      </tr>
+      <tr>
+        <td class="name">Rochester Regional Home Care</td>
+        <td class="num">48</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Ryan Plumbing &amp; Heating</td>
+        <td class="num">2909</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Safety Line (P&amp;J)</td>
+        <td class="num">1412</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Sonographer</td>
+        <td class="num"><span class="none">not listed</span></td>
+        <td>Tell the caller who is O/C. Fill out the slip completely (cursor down).</td>
+      </tr>
+      <tr>
+        <td class="name">South East OBGYN</td>
+        <td class="num">1901</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Strong Orthopedic/Podiatry (28)</td>
+        <td class="num">2955</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">U of R Dept of Oral Surgery</td>
+        <td class="num">2956</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">U of R Medical Oncology</td>
+        <td class="num">3474</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">University Urology</td>
+        <td class="num">3461</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Van Hook Service</td>
+        <td class="num">2908</td>
+        <td>Ask the area code where service is needed.<br>Ask if they are the client or calling on the client’s behalf.<br>Ask the caller their title.</td>
+      </tr>
+      <tr>
+        <td class="name">Wegman’s Calls (P&amp;J)</td>
+        <td class="num">2999</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">Wegman’s Facilities (P&amp;J)</td>
+        <td class="num">4599</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="name">World Wide Electric</td>
+        <td class="num">3403</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= TIME CALCULATOR ================= -->
+<section id="calc">
+  <h2>Time Calculator</h2>
+  <p>If the end time is earlier than the start time, it is counted as the next day. Spans must be under 24 hours.
+     Daylight saving changes are not included: adjust by one hour on those two nights.</p>
+  <div class="cols">
+    <div class="card calc" data-mode="12">
+      <h3>12-hour (AM / PM)</h3>
+      <div class="timerow"><label>Start</label>
+        <input class="sh" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="Start hour">:
+        <input class="sm" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="Start minute">
+        <select class="sap" aria-label="Start AM or PM"><option>AM</option><option>PM</option></select>
+        <button type="button" class="btn now" data-which="s">Now</button></div>
+      <div class="timerow"><label>End</label>
+        <input class="eh" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="End hour">:
+        <input class="em" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="End minute">
+        <select class="eap" aria-label="End AM or PM"><option>AM</option><option>PM</option></select>
+        <button type="button" class="btn now" data-which="e">Now</button></div>
+      <div class="result" aria-live="polite"></div>
+      <button type="button" class="btn clear">Clear</button>
+    </div>
+    <div class="card calc" data-mode="24">
+      <h3>24-hour</h3>
+      <div class="timerow"><label>Start</label>
+        <input class="sh" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="Start hour">:
+        <input class="sm" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="Start minute">
+        <button type="button" class="btn now" data-which="s">Now</button></div>
+      <div class="timerow"><label>End</label>
+        <input class="eh" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="End hour">:
+        <input class="em" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="End minute">
+        <button type="button" class="btn now" data-which="e">Now</button></div>
+      <div class="result" aria-live="polite"></div>
+      <button type="button" class="btn clear">Clear</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EDIT: SCRIPTS ================= -->
+<section id="scripts">
+  <h2>Suggested Scripts</h2>
+  <div class="card">
+    <h3>Disconnect script</h3>
+    <div class="script">“You have reached ______ and this is _____, but I cannot hear you. Please check if the phone has been muted.”</div>
+    <p class="pause">~ pause ~</p>
+    <div class="script">“Caller, you have reached _______ and this is ______, but at this time I believe we may have a bad connection. If you can hear me, please try your call again and we would be happy to assist you.”</div>
+  </div>
+  <div class="card">
+    <h3>Script B</h3>
+    <p class="placeholder">Under construction.</p>
+  </div>
+</section>
+
+<!-- ================= EDIT: CALL FLOWS =================
+     Each <li> is one numbered step. -->
+<section id="flows">
+  <h2>Call Flows</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Check-ins</h3>
+      <ol>
+        <li>Go to the account number given, or search by account name or provider name.</li>
+        <li>Press <kbd>F11</kbd> (Check In).</li>
+        <li>Get the caller’s name and note it for tagging the message.</li>
+        <li>Tell the caller how many messages are waiting and open the first one.</li>
+        <li>When finished, press <kbd>Ctrl</kbd> + <kbd>T</kbd> and note who you delivered the message to.</li>
+        <li>Deliver the message: <kbd>4</kbd> then <kbd>0</kbd>.</li>
+      </ol>
+      <div class="warn">Provider check-ins: give the patient name (spelled out), DOB, the problem (if listed), and a callback number for the slip.</div>
+    </div>
+    <div class="card">
+      <h3>Translator calls</h3>
+      <ol>
+        <li>If the caller seems to need an interpreter, first offer to provide one.</li>
+        <li>For a Spanish speaker, say <b>“Un momento, por favor.”</b></li>
+        <li>Place the caller on Park (<kbd>Pg Dn</kbd>).</li>
+        <li>Record the account number you are on.</li>
+        <li>Go to account <b>#20</b> and press Little Enter (<kbd>7</kbd>) to begin a slip.</li>
+        <li>Record the account number you just left.</li>
+        <li>Press <kbd>Ctrl</kbd> + <kbd>O</kbd> (Dispatch Options) and dial the given number.</li>
+        <li>When the phone prompts, enter the password from the Master Card and confirm.</li>
+        <li>Record the interpreter’s ID number in the slip on account #20.</li>
+        <li>Go back to the original account and retrieve the caller with <kbd>Alt</kbd> + <kbd>P</kbd> or <kbd>Shift</kbd> + <kbd>Pg Dn</kbd>.</li>
+        <li>Tell the caller you have an interpreter. Let the interpreter introduce themselves and complete the call.</li>
+        <li>Return to account #20 and deliver the slip you began there.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EDIT: KEYBOARD KEYS ================= -->
+<section id="keys">
+  <h2>Keyboard Keys</h2>
+  <div class="cols">
+    <table>
+      <tr><th colspan="2">Main number row</th></tr>
+      <tr><td><kbd>1</kbd></td><td>Locate</td></tr>
+      <tr><td><kbd>2</kbd></td><td>Master Card</td></tr>
+      <tr><td><kbd>3</kbd></td><td>If</td></tr>
+      <tr><td><kbd>4</kbd></td><td>Message</td></tr>
+      <tr><td><kbd>5</kbd></td><td>Previous</td></tr>
+      <tr><td><kbd>6</kbd></td><td>Next</td></tr>
+      <tr><td><kbd>7</kbd></td><td><b>Little Enter</b> (drop-down menu in messages)</td></tr>
+      <tr><td><kbd>8</kbd></td><td>Action</td></tr>
+      <tr><td><kbd>9</kbd></td><td>Special Function</td></tr>
+      <tr><td><kbd>0</kbd></td><td>Deliver</td></tr>
+    </table>
+    <table>
+      <tr><th colspan="2">Function keys</th></tr>
+      <tr><td><kbd>F1</kbd></td><td>Enter rotation</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>F1</kbd></td><td>Out of rotation</td></tr>
+      <tr><td><kbd>F7</kbd></td><td>Edit</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>F7</kbd></td><td>Duplicate</td></tr>
+      <tr><td><kbd>F8</kbd></td><td>Save</td></tr>
+      <tr><td><kbd>F10</kbd></td><td>File Cabinet</td></tr>
+      <tr><td><kbd>F11</kbd></td><td>Check in</td></tr>
+      <tr><td><kbd>F12</kbd></td><td>Next call (clears screen)</td></tr>
+    </table>
+    <table>
+      <tr><th colspan="2">Number pad</th></tr>
+      <tr><td><kbd>Enter</kbd></td><td><b>Answer call</b></td></tr>
+      <tr><td><kbd>+</kbd></td><td>Release call</td></tr>
+      <tr><td><kbd>*</kbd></td><td>Dial patch</td></tr>
+      <tr><td><kbd>. Del</kbd></td><td>Hold (puts caller back into queue)</td></tr>
+      <tr><td><kbd>Pg Dn</kbd></td><td>Park (retrievable hold)</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Pg Dn</kbd></td><td>Retrieve</td></tr>
+    </table>
+    <table>
+      <tr><th colspan="2">Combinations and actions</th></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>P</kbd></td><td>Retrieve from park</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>Tag / notate a message</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Dispatch Options</td></tr>
+      <tr><td><kbd>F8</kbd>, Big Enter</td><td>Send message</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>F7</kbd></td><td>Edit message <span class="confirm">CONFIRM</span> (this key is also listed as Duplicate)</td></tr>
+      <tr><td><kbd>F12</kbd>, <kbd>5</kbd></td><td>See previous calls</td></tr>
+    </table>
+  </div>
+  <p><b>Big Enter</b> is the large Enter key above the right Shift. <b>Little Enter</b> is <kbd>7</kbd> on the main row.</p>
+</section>
+
+<!-- ================= EDIT: MASTER CARD TIPS ================= -->
+<section id="mc">
+  <h2>Tips for Scanning a Master Card</h2>
+  <div class="card">
+    <ul>
+      <li><b>After hours or lunch:</b> when introducing a call, consider saying the office is closed, when it will reopen, and asking how you can help. You are still offering assistance (a fax number or other information may be all they need), but expectations are lowered. This often shortens and simplifies the call.</li>
+      <li><b>Routine vs. urgent:</b> check which messages can be taken and the rules for taking them. This tells you what level of help you can provide.</li>
+      <li><b>Office location:</b> for some accounts, such as Jordan Health, ask early which office the caller goes to. It helps you get to the correct message slip.</li>
+      <li><b>Medication requests:</b> check whether they can be taken and on what conditions (no refills, no controlled substances, no after hours, etc.).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= EDIT: POLICIES ================= -->
+<section id="policy">
+  <h2>Important Policies</h2>
+  <div class="card">
+    <ul>
+      <li>No phones, cameras, or other recording devices on the floor during your shift.</li>
+      <li>Breaks are 10 minutes long. Lunches are generally 30 minutes long.</li>
+      <li>At lunch, log out of Startel and IM, and punch out until you are scheduled to return to work.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= EDIT: TROUBLESHOOTING ================= -->
+<section id="trouble">
+  <h2>Troubleshooting Tips</h2>
+  <div class="card"><p class="placeholder">Under construction.</p></div>
+</section>
+
+<!-- ================= EDIT: FOR REMOTES ================= -->
+<section id="remote">
+  <h2>For Remotes</h2>
+  <div class="card"><p class="placeholder">Under construction.</p></div>
+</section>
+
+</main>
+
+<script>
+/* =================================================================
+   PROGRAM CODE - no operator-facing content lives below this line.
+   ================================================================= */
+"use strict";
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+/* ---- Saved preference (theme). Ignored if the browser blocks storage. ---- */
+function remember(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+function recall(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+/* ---- 1. Tabs: show one section, hide the rest ---- */
+const tabs = $$('nav [data-tab]');
+function showTab(id){
+  tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
+  $$('main > section').forEach(s => s.hidden = s.id !== id);
+  $('main').scrollTop = 0;
+  if (id === 'accounts') $('#search').focus();
+}
+tabs.forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+/* ---- 2. Light / dark ---- */
+if (recall('toolkit-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+$('#theme').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  remember('toolkit-theme', next);
+});
+
+/* ---- 3. Accounts: sort by name, then filter as the operator types ---- */
+const body = $('#accountTable tbody');
+const rows = $$('tr', body).sort((a, b) =>
+  a.cells[0].textContent.localeCompare(b.cells[0].textContent));
+rows.forEach(r => body.appendChild(r));
+
+/* Ignore capitals and apostrophes so "oconnell" finds O'Connell. */
+const tidy = s => s.toLowerCase().replace(/['\u2019]/g, '').replace(/\s+/g, ' ');
+$('#search').addEventListener('input', ev => {
+  const words = tidy(ev.target.value).trim().split(' ');
+  let shown = 0;
+  rows.forEach(r => {
+    const text = tidy(r.textContent);
+    r.hidden = !words.every(w => text.includes(w));
+    if (!r.hidden) shown++;
+  });
+  $('#noMatch').hidden = shown > 0;
+});
+
+/* ---- 4. Time calculator (both cards share this code) ---- */
+/* Returns minutes after midnight, or null if the entry is not a valid time. */
+function toMinutes(hourText, minuteText, ampm){
+  if (!/^\d{1,2}$/.test(hourText) || !/^\d{2}$/.test(minuteText)) return null;
+  let h = Number(hourText);
+  const m = Number(minuteText);
+  if (m > 59) return null;
+  if (ampm) {                      /* 12-hour card */
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (ampm === 'PM' ? 12 : 0);   /* 12 AM = 0, 12 PM = 12 */
+  } else if (h > 23) return null;  /* 24-hour card */
+  return h * 60 + m;
+}
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+$$('.calc').forEach(card => {
+  const is12 = card.dataset.mode === '12';
+  const out = $('.result', card);
+  const read = p => toMinutes($('.' + p + 'h', card).value.trim(),
+                              $('.' + p + 'm', card).value.trim(),
+                              is12 ? $('.' + p + 'ap', card).value : null);
+  function update(){
+    const start = read('s'), end = read('e');
+    if (start === null || end === null) {
+      out.textContent = '' + (is12 ? 'Enter both times: hour 1-12' : 'Enter both times: hour 0-23') + ', minutes as two digits (e.g. 05).';
+      return;
+    }
+    const total = (end - start + 1440) % 1440;   /* 1440 = minutes in a day */
+    out.innerHTML =
+      '<strong>' + plural(total, 'minute') + '</strong><br>' +
+      plural(Math.floor(total / 60), 'hour') + ', ' + plural(total % 60, 'minute') +
+      (end < start ? '<br><em>End time is on the next day.</em>' : '');
+  }
+  card.addEventListener('input', update);
+  card.addEventListener('change', update);
+
+  $$('.now', card).forEach(btn => btn.addEventListener('click', () => {
+    const p = btn.dataset.which, d = new Date();
+    const h = d.getHours();
+    $('.' + p + 'h', card).value = is12 ? (h % 12 || 12) : String(h).padStart(2, '0');
+    $('.' + p + 'm', card).value = String(d.getMinutes()).padStart(2, '0');
+    if (is12) $('.' + p + 'ap', card).value = h < 12 ? 'AM' : 'PM';
+    update();
+  }));
+  $('.clear', card).addEventListener('click', () => {
+    $$('input', card).forEach(i => i.value = '');
+    $$('select', card).forEach(s => s.selectedIndex = 0);
+    update();
+    $('.sh', card).focus();
+  });
+  update();
+});
+
+showTab('accounts');   /* tab shown when the file opens */
+</script>
+</body>
+</html>
